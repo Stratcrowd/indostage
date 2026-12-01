@@ -87,9 +87,11 @@ export const scenes: { n: number; time: string; title: L; text: L }[] = [
   },
 ];
 
-export const moments: { icon: string; title: L; text: L }[] = [
+export type IconName = "lamp" | "lift" | "water" | "book" | "lights" | "drum";
+
+export const moments: { icon: IconName; title: L; text: L }[] = [
   {
-    icon: "🪔",
+    icon: "lamp",
     title: { mr: "पणत्यांचा सूर्योदय", en: "Sunrise of Lamps" },
     text: {
       mr: "एका मुलाच्या पणतीतून २५ पणत्या आणि LED वर सूर्योदय.",
@@ -97,7 +99,7 @@ export const moments: { icon: string; title: L; text: L }[] = [
     },
   },
   {
-    icon: "⬆️",
+    icon: "lift",
     title: { mr: "हायड्रॉलिक प्रवेश", en: "The Rise" },
     text: {
       mr: "धुरातून लिफ्टवर उठणारे डॉ. आंबेडकर. प्रेक्षकांच्या टाळ्यांसाठी पाच सेकंद शांतता.",
@@ -105,7 +107,7 @@ export const moments: { icon: string; title: L; text: L }[] = [
     },
   },
   {
-    icon: "💧",
+    icon: "water",
     title: { mr: "पाण्याचा पडदा", en: "Curtain of Water" },
     text: {
       mr: "चवदार तळ्याच्या क्षणी मंचावर खरे पाणी. नर्तक पाण्यात नाचतात.",
@@ -113,7 +115,7 @@ export const moments: { icon: string; title: L; text: L }[] = [
     },
   },
   {
-    icon: "📖",
+    icon: "book",
     title: { mr: "२० फूट संविधान", en: "The 20-ft Constitution" },
     text: {
       mr: "शोची ओळख बनणारे भव्य उघडणारे पुस्तक. पाने LED ची.",
@@ -121,7 +123,7 @@ export const moments: { icon: string; title: L; text: L }[] = [
     },
   },
   {
-    icon: "📱",
+    icon: "lights",
     title: { mr: "हजारो फ्लॅशलाईट्स", en: "Thousands of Lights" },
     text: {
       mr: "संपूर्ण प्रेक्षक उभे राहून उद्देशिकेचे वाचन करतात. मोबाईल फ्लॅशलाईट्सचा निळा-पांढरा सागर.",
@@ -129,7 +131,7 @@ export const moments: { icon: string; title: L; text: L }[] = [
     },
   },
   {
-    icon: "🥁",
+    icon: "drum",
     title: { mr: "शांतता आणि गर्जना", en: "Silence & Roar" },
     text: {
       mr: "दहा सेकंदांची शांतता आणि मग ३० ढोल-ताशांचा स्फोट.",
@@ -195,4 +197,21 @@ export const addons: { title: L; text: L }[] = [
   { title: { mr: "समुद्रावर ड्रोन शो", en: "Drone show over the sea" }, text: { mr: "अशोकचक्र, संविधान आणि “जय भीम” आकाशात.", en: "Ashoka Chakra, the Constitution and “Jai Bhim” in the sky." } },
   { title: { mr: "ग्रंथयात्रा प्रदर्शन", en: "Granthayatra exhibition" }, text: { mr: "प्रवेशमार्गावर दुर्मीळ ग्रंथ आणि छायाचित्रे.", en: "Rare books and photographs along the entry walk." } },
   { title: { mr: "लाईव्ह स्ट्रीम व माहितीपट", en: "Live stream & documentary" }, text: { mr: "देश-विदेशातील प्रेक्षकांपर्यंत.", en: "Reaching audiences across India and abroad." } },
+];
+
+// Callouts on the stage-design slide, positioned as % of the 16:9 book.jpg image.
+export const hotspots: { x: number; y: number; title: L; text: L; side?: "l" | "r" | "t" }[] = [
+  { x: 50, y: 24, side: "t", title: { mr: "२० फूट संविधान", en: "20-ft Constitution" }, text: { mr: "LED पानांचे उघडणारे भव्य पुस्तक", en: "A giant opening book with LED pages" } },
+  { x: 12, y: 47, title: { mr: "3D LED भिंत", en: "3D LED wall" }, text: { mr: "९० मिनिटांचे संगीतबद्ध दृश्य-कंटेंट", en: "90 minutes of music-synced visuals" } },
+  { x: 24, y: 70, title: { mr: "२५ नर्तक", en: "25 lead dancers" }, text: { mr: "पांढरा बेस, निळ्या ओढण्या", en: "White base, blue stoles" } },
+  { x: 62, y: 76, side: "r", title: { mr: "हायड्रॉलिक लिफ्ट", en: "Hydraulic lift" }, text: { mr: "मंचाच्या मध्यातून भव्य प्रवेश", en: "A grand entrance from centre stage" } },
+  { x: 88, y: 12, side: "l", title: { mr: "रेन कर्टन रिग", en: "Rain-curtain rig" }, text: { mr: "चवदार तळ्यासाठी खरे पाणी", en: "Real water for Chavdar Tale" } },
+  { x: 40, y: 93, side: "r", title: { mr: "प्रेक्षकांचा सहभाग", en: "The audience joins in" }, text: { mr: "हजारो फ्लॅशलाईट्स, उद्देशिका वाचन", en: "Thousands of lights, the Preamble read aloud" } },
+];
+
+export const impact: { n: string; title: L; text: L }[] = [
+  { n: "01", title: { mr: "प्रत्येक नागरिकासाठी", en: "For every citizen" }, text: { mr: "संविधानाची मूल्ये भावनिक, सहज आणि अविस्मरणीय रूपात.", en: "The values of the Constitution, made emotional, simple and unforgettable." } },
+  { n: "02", title: { mr: "तरुणाईसाठी", en: "For the youth" }, text: { mr: "१०० हून अधिक तरुण कलाकारांना राष्ट्रीय दर्जाचा मंच.", en: "A national-scale stage for more than 100 young artists." } },
+  { n: "03", title: { mr: "महाराष्ट्रासाठी", en: "For Maharashtra" }, text: { mr: "भीमजयंतीला देशभर पोहोचणारा सांस्कृतिक सोहळा.", en: "A Bhim Jayanti landmark that reaches the whole nation." } },
+  { n: "04", title: { mr: "पुढील पिढ्यांसाठी", en: "For the future" }, text: { mr: "लाईव्ह प्रक्षेपण, माहितीपट आणि इतर शहरांत दौरा.", en: "Live broadcast, a documentary and a tour to other cities." } },
 ];
