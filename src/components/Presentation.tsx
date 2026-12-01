@@ -536,7 +536,7 @@ function slides(lang: Lang, go: (n: number) => void): ReactNode[] {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="gs-close-logo rv" style={d(6)} src={`${IMG}/logo-white.png`} alt="IndoStage" />
         <p className="gs-contact rv" style={d(7)}>
-          {site.founder} · {site.email} · {site.phone}
+          {site.founder} · {site.email} · {site.phone} · +91 836 972 9854
         </p>
         <p className="gs-jai rv" style={d(9)}>
           {lang === "mr" ? "जय भीम" : "Jai Bhim"}
