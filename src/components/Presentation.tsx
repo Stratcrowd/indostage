@@ -58,7 +58,7 @@ function FullImage({
 
 export function Presentation() {
   const [i, setI] = useState(0);
-  const [lang, setLang] = useState<Lang>("mr");
+  const [lang, setLang] = useState<Lang>("en");
   const [fs, setFs] = useState(false);
   const [started, setStarted] = useState(false);
   const root = useRef<HTMLDivElement>(null);
