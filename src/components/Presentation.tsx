@@ -635,6 +635,180 @@ function Dust() {
   return <canvas ref={ref} className="gs-dust" aria-hidden />;
 }
 
+/* ---------- offline copy ---------- */
+// "Save for offline" stores the page, its scripts, fonts and photos in this browser, and a service
+// worker (public/gyansurya-sw.js) serves them when there is no internet at the venue.
+const OFFLINE_CACHE = "gyansurya-offline-v1";
+const OFFLINE_KEY = "gyansurya-offline";
+const PHOTOS = ["gateway", "indiagate", "jio", "water", "lotus", "book", "drone", "projection"].map((n) => `${IMG}/${n}.jpg`);
+const LOGOS = [`${IMG}/logo-white.png`, `${IMG}/logo-color.png`];
+
+type OfflineState = { status: "idle" | "saving" | "ready" | "error"; pct: number; online: boolean; toast: boolean };
+
+// A fingerprint of this build: when the site is updated, the script names change.
+const buildSig = () =>
+  Array.from(document.querySelectorAll<HTMLScriptElement>("script[src]"), (s) => s.src)
+    .sort()
+    .join("|");
+
+function offlineUrls(): string[] {
+  const urls = new Set<string>([location.pathname, ...PHOTOS, ...LOGOS]);
+  document.querySelectorAll<HTMLScriptElement>("script[src]").forEach((s) => urls.add(s.src));
+  document.querySelectorAll<HTMLLinkElement>("link[href]").forEach((l) => {
+    if (["stylesheet", "preload", "modulepreload"].includes(l.rel)) urls.add(l.href);
+  });
+  for (const r of performance.getEntriesByType("resource")) if (r.name.includes("/_next/static/")) urls.add(r.name);
+  // Every font face (both languages), including ones not shown yet.
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRuleList;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (const rule of Array.from(rules)) {
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      for (const m of rule.style.getPropertyValue("src").matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+        urls.add(new URL(m[1], sheet.href ?? location.href).href);
+      }
+    }
+  }
+  return [...urls].map((u) => new URL(u, location.href)).filter((u) => u.origin === location.origin).map((u) => u.pathname + u.search);
+}
+
+async function saveOffline(onPct: (pct: number) => void) {
+  const reg = await navigator.serviceWorker.register("/gyansurya-sw.js", { scope: "/gyansurya" });
+  const urls = offlineUrls();
+  const cache = await caches.open(OFFLINE_CACHE);
+  let done = 0;
+  const queue = [...urls];
+  const worker = async () => {
+    for (let u = queue.shift(); u; u = queue.shift()) {
+      const res = await fetch(u, { cache: "reload" });
+      if (!res.ok) throw new Error(`${u}: ${res.status}`);
+      await cache.put(u, res);
+      onPct(Math.round((++done / urls.length) * 100));
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  // Drop files from older builds.
+  const keep = new Set(urls.map((u) => new URL(u, location.href).href));
+  for (const req of await cache.keys()) if (!keep.has(req.url)) await cache.delete(req);
+  await navigator.storage?.persist?.().catch(() => false);
+  if (!reg.active) await navigator.serviceWorker.ready;
+  localStorage.setItem(OFFLINE_KEY, JSON.stringify({ sig: buildSig(), at: Date.now() }));
+}
+
+function useOffline() {
+  const [st, setSt] = useState<OfflineState>({ status: "idle", pct: 0, online: true, toast: false });
+
+  const save = useCallback(async (quiet = false) => {
+    if (!("serviceWorker" in navigator) || !("caches" in window)) {
+      setSt((s) => ({ ...s, status: "error" }));
+      return;
+    }
+    if (!quiet) setSt((s) => ({ ...s, status: "saving", pct: 0 }));
+    try {
+      await saveOffline((pct) => !quiet && setSt((s) => ({ ...s, pct })));
+      setSt((s) => ({ ...s, status: "ready", pct: 100, toast: !quiet }));
+    } catch (err) {
+      console.error("[gyansurya] offline save failed", err);
+      if (!quiet) setSt((s) => ({ ...s, status: "error" }));
+    }
+  }, []);
+
+  useEffect(() => {
+    const net = () => setSt((s) => ({ ...s, online: navigator.onLine }));
+    net();
+    addEventListener("online", net);
+    addEventListener("offline", net);
+    // Already saved in this browser? If the site was updated since, refresh the copy quietly.
+    (async () => {
+      const saved = JSON.parse(localStorage.getItem(OFFLINE_KEY) ?? "null") as { sig: string } | null;
+      const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration("/gyansurya") : undefined;
+      const page = "caches" in window ? await caches.match(location.pathname, { ignoreSearch: true }) : undefined;
+      if (!saved || !reg || !page) return;
+      setSt((s) => ({ ...s, status: "ready", pct: 100 }));
+      if (navigator.onLine && saved.sig !== buildSig()) save(true);
+    })();
+    return () => {
+      removeEventListener("online", net);
+      removeEventListener("offline", net);
+    };
+  }, [save]);
+
+  useEffect(() => {
+    if (!st.toast) return;
+    const t = setTimeout(() => setSt((s) => ({ ...s, toast: false })), 9000);
+    return () => clearTimeout(t);
+  }, [st.toast]);
+
+  return { ...st, save: () => save(false) };
+}
+
+function OfflineButton({ lang, off }: { lang: Lang; off: ReturnType<typeof useOffline> }) {
+  const mr = lang === "mr";
+  const label =
+    off.status === "saving"
+      ? `${mr ? "सेव्ह होत आहे" : "Saving"} ${off.pct}%`
+      : off.status === "ready"
+        ? off.online
+          ? mr
+            ? "ऑफलाइन तयार"
+            : "Offline ready"
+          : mr
+            ? "ऑफलाइन मोड"
+            : "Offline mode"
+        : off.status === "error"
+          ? mr
+            ? "पुन्हा प्रयत्न करा"
+            : "Retry offline save"
+          : mr
+            ? "ऑफलाइन सेव्ह करा"
+            : "Save for offline";
+  const tip =
+    off.status === "ready"
+      ? mr
+        ? "या Chrome मध्ये सेव्ह आहे. इंटरनेटशिवाय चालेल. पुन्हा सेव्ह करण्यासाठी क्लिक करा."
+        : "Saved in this Chrome. Works without internet. Click to save again."
+      : mr
+        ? "हे सादरीकरण या Chrome मध्ये सेव्ह करा, म्हणजे इंटरनेटशिवाय चालेल."
+        : "Save this presentation in this Chrome so it works without internet.";
+  return (
+    <>
+      <button
+        className={`gs-offline gs-offline-${off.status}`}
+        onClick={off.save}
+        disabled={off.status === "saving" || !off.online}
+        title={tip}
+        aria-label={label}
+      >
+        <span className="gs-offline-ico" aria-hidden>
+          {off.status === "ready" ? (
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12.5l4.2 4.2L19 7" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+            </svg>
+          )}
+        </span>
+        <span className="gs-offline-txt">{label}</span>
+        {off.status === "saving" && <span className="gs-offline-bar" style={{ width: `${off.pct}%` }} />}
+      </button>
+      {off.toast && (
+        <div className="gs-toast" role="status">
+          <strong>{mr ? "ऑफलाइन सेव्ह झाले ✓" : "Saved for offline ✓"}</strong>
+          {mr
+            ? "हे पेज बुकमार्क करा. कार्यक्रमाच्या ठिकाणी याच Chrome मध्ये www.indostage.in/gyansurya उघडा — इंटरनेटशिवाय चालेल."
+            : "Bookmark this page. At the venue, open www.indostage.in/gyansurya in this same Chrome — it works without internet."}
+        </div>
+      )}
+    </>
+  );
+}
+
 // Number of slides (language does not change the count).
 const TOTAL = slides("en", () => {}).length;
 
@@ -646,6 +820,7 @@ export function Presentation() {
   const [lang, setLang] = useState<Lang>("en");
   const [fs, setFs] = useState(false);
   const [started, setStarted] = useState(false);
+  const offline = useOffline();
   const root = useRef<HTMLDivElement>(null);
   const touch = useRef<number | null>(null);
 
@@ -728,7 +903,10 @@ export function Presentation() {
 
       {/* Top bar: language left, logo + full screen right */}
       <div className="gs-top">
-        <LangSwitch lang={lang} setLang={setLang} />
+        <div className="gs-top-left">
+          <LangSwitch lang={lang} setLang={setLang} />
+          <OfflineButton lang={lang} off={offline} />
+        </div>
         <div className="gs-top-right">
           {started && i !== 0 && i !== total - 1 && (
             // eslint-disable-next-line @next/next/no-img-element
